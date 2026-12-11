@@ -1,0 +1,38 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Project
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Standalone Windows EXE
+        run: dotnet publish CortXApp.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./win_out
+
+      - name: Save EXE to apk-output branch for Direct API Download
+        shell: bash
+        run: |
+          mkdir -p /tmp/win_out
+          cp ./win_out/HTML_إلى_APK_أو_exe_مشفر.exe /tmp/win_out/app.exe
+          cd /tmp/win_out
+          git init
+          git config user.name "HTML-to-APK-Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git checkout -b apk-output
+          git add app.exe
+          git commit -m "Windows EXE Build #${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk-output
